@@ -28,6 +28,7 @@ import {
   initiatePayment,
   verifyPayment,
   getBillingHistory,
+  getAvailablePackages,
 } from "../../controller/user/billingController.js";
 
 const router = express.Router();
@@ -266,6 +267,15 @@ router.get(
       `Mengunduh file analisis PDF untuk riwayat ID: ${id}`,
     );
     res.download(filePath, filename);
+  }),
+);
+
+// ================= PACKAGES =================
+router.get(
+  "/packages",
+  asyncRoute(async (req, res) => {
+    const packages = await getAvailablePackages();
+    res.json({ packages });
   }),
 );
 

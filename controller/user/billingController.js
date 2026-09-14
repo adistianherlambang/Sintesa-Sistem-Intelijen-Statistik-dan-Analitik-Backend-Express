@@ -1,12 +1,13 @@
 import BillingTransaction from "../../db/models/BillingTransaction.js";
 import Subscription from "../../db/models/Subscription.js";
+import PackagePlan from "../../db/models/PackagePlan.js";
 import {
   createBayarGGPayment,
   checkBayarGGPayment,
 } from "../../services/paymentService.js";
 import { logActivity } from "./activityController.js";
 
-// Subscription Plans config
+// Subscription Plans config fallback
 const PLANS = {
   wa_only_monthly: {
     name: "Bot WhatsApp Only (Bulanan)",
@@ -35,6 +36,20 @@ const PLANS = {
 };
 
 /**
+ * Get active subscription packages for users
+ */
+export const getAvailablePackages = async () => {
+  const packages = await PackagePlan.find({
+    planId: { $ne: "free_user" },
+    isActive: true,
+  })
+    .sort({ amount: 1 })
+    .lean();
+
+  return packages;
+};
+
+/**
  * Initiate subscription upgrade and generate payment QRIS
  */
 export const initiatePayment = async (userId, planId) => {
@@ -42,14 +57,22 @@ export const initiatePayment = async (userId, planId) => {
     throw new Error("userId dan planId wajib diisi");
   }
 
-  const plan = PLANS[planId];
-  if (!plan) {
-    throw new Error("Paket langganan tidak valid");
+  // Look up plan in database first, fallback to static PLANS
+  const dbPlan = await PackagePlan.findOne({ planId, isActive: true }).lean();
+  const staticPlan = PLANS[planId];
+
+  const planName = dbPlan?.name || staticPlan?.name || planId;
+  const planAmount = dbPlan?.amount ?? staticPlan?.amount;
+  const planQuota = dbPlan?.quota ?? staticPlan?.quota ?? 30;
+  const planDurationDays = dbPlan?.durationDays ?? staticPlan?.durationDays ?? 30;
+
+  if (planAmount === undefined || planAmount === null) {
+    throw new Error("Paket langganan tidak valid atau tidak aktif");
   }
 
   // 1. Create a pending Subscription (not active yet)
   const expiredAt = new Date();
-  expiredAt.setDate(expiredAt.getDate() + plan.durationDays);
+  expiredAt.setDate(expiredAt.getDate() + planDurationDays);
 
   const pendingSub = new Subscription({
     userId,
@@ -57,13 +80,13 @@ export const initiatePayment = async (userId, planId) => {
     status: "pending",
     startedAt: new Date(),
     expiredAt,
-    quota: plan.quota,
+    quota: planQuota,
   });
   await pendingSub.save();
 
   // 2. Call bayar.gg payment service
-  const description = `Pembayaran Upgrade Paket ${plan.name}`;
-  const paymentData = await createBayarGGPayment(plan.amount, description);
+  const description = `Pembayaran Upgrade Paket ${planName}`;
+  const paymentData = await createBayarGGPayment(planAmount, description);
 
   // 3. Create a pending BillingTransaction
   const transaction = new BillingTransaction({
@@ -142,12 +165,16 @@ export const verifyPayment = async (userId, invoiceId) => {
       subscription.status = "active";
       subscription.startedAt = new Date();
 
-      const plan = PLANS[subscription.subscriptionId];
+      const dbPlan = await PackagePlan.findOne({
+        planId: subscription.subscriptionId,
+      }).lean();
+      const plan = dbPlan || PLANS[subscription.subscriptionId];
       if (plan) {
         const expiredAt = new Date();
-        expiredAt.setDate(expiredAt.getDate() + plan.durationDays);
+        const duration = plan.durationDays ?? 30;
+        expiredAt.setDate(expiredAt.getDate() + duration);
         subscription.expiredAt = expiredAt;
-        subscription.quota = plan.quota;
+        subscription.quota = plan.quota ?? 30;
       }
       await subscription.save();
 

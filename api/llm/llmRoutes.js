@@ -18,11 +18,11 @@ const router = express.Router();
 export const callMistral = async ({
   message,
   prompt,
+  messages: incomingMessages,
   model = "mistral-small-latest",
   temperature = 0.7,
   systemPrompt,
 }) => {
-  const inputMessage = message || prompt;
   const apiKey = process.env.MISTRAL_API_KEY;
 
   if (!apiKey) {
@@ -31,20 +31,24 @@ export const callMistral = async ({
     );
   }
 
-  if (!inputMessage) {
-    throw new Error("Parameter 'message' (atau 'prompt') wajib diisi.");
+  let messages = [];
+  if (Array.isArray(incomingMessages) && incomingMessages.length > 0) {
+    messages = incomingMessages;
+  } else {
+    const inputMessage = message || prompt;
+    if (!inputMessage) {
+      throw new Error("Parameter 'message' (atau 'prompt' / 'messages') wajib diisi.");
+    }
+    if (systemPrompt) {
+      messages.push({ role: "system", content: systemPrompt });
+    }
+    messages.push({ role: "user", content: inputMessage });
   }
 
   const client = new OpenAI({
     apiKey: apiKey,
     baseURL: "https://api.mistral.ai/v1",
   });
-
-  const messages = [];
-  if (systemPrompt) {
-    messages.push({ role: "system", content: systemPrompt });
-  }
-  messages.push({ role: "user", content: inputMessage });
 
   const completion = await client.chat.completions.create({
     model,
@@ -62,7 +66,7 @@ export const callMistral = async ({
     provider: "mistral",
     inputTokens,
     outputTokens,
-    inputText: (systemPrompt || "") + " " + inputMessage,
+    inputText: JSON.stringify(messages),
     outputText: reply,
   });
 
@@ -169,10 +173,12 @@ export const callGemini = async ({
 export const callGemma = async ({
   message,
   prompt,
+  messages: incomingMessages,
   model = "@cf/google/gemma-7b-it-lora",
   systemPrompt = "You are a friendly assistant",
+  max_tokens = 1024,
+  temperature = 0.2,
 }) => {
-  const inputMessage = message || prompt;
   const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
   const apiToken =
     process.env.CLOUDFLARE_API_TOKEN || process.env.CLOUDFLARE_AUTH_TOKEN;
@@ -183,27 +189,35 @@ export const callGemma = async ({
     );
   }
 
-  if (!inputMessage) {
-    throw new Error("Parameter 'message' (atau 'prompt') wajib diisi.");
+  let messages = [];
+  if (Array.isArray(incomingMessages) && incomingMessages.length > 0) {
+    messages = incomingMessages;
+  } else {
+    const inputMessage = message || prompt;
+    if (!inputMessage) {
+      throw new Error("Parameter 'message' (atau 'prompt' / 'messages') wajib diisi.");
+    }
+    if (systemPrompt) {
+      messages.push({ role: "system", content: systemPrompt });
+    }
+    messages.push({ role: "user", content: inputMessage });
   }
-
-  const messages = [];
-  if (systemPrompt) {
-    messages.push({ role: "system", content: systemPrompt });
-  }
-  messages.push({ role: "user", content: inputMessage });
 
   const cfUrl = `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/${model}`;
 
   const response = await axios.post(
     cfUrl,
-    { messages },
+    {
+      messages,
+      max_tokens: Number(max_tokens) || 768,
+      temperature: Number(temperature) || 0.2,
+    },
     {
       headers: {
         Authorization: `Bearer ${apiToken}`,
         "Content-Type": "application/json",
       },
-      timeout: 30000,
+      timeout: 60000,
     },
   );
 
@@ -227,7 +241,7 @@ export const callGemma = async ({
     provider: "cloudflare",
     inputTokens,
     outputTokens,
-    inputText: (systemPrompt || "") + " " + inputMessage,
+    inputText: JSON.stringify(messages),
     outputText: reply,
   });
 

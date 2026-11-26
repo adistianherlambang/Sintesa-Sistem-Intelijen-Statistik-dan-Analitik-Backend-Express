@@ -49,10 +49,19 @@ export const getAvailablePackages = async () => {
   return packages;
 };
 
+// Temporary flag: set to false when payment gateway is ready
+export const PAYMENT_GATEWAY_UNAVAILABLE = true;
+
 /**
  * Initiate subscription upgrade and generate payment QRIS
  */
 export const initiatePayment = async (userId, planId) => {
+  if (PAYMENT_GATEWAY_UNAVAILABLE) {
+    const err = new Error("Payment gateway unavailable");
+    err.statusCode = 503;
+    throw err;
+  }
+
   if (!userId || !planId) {
     throw new Error("userId dan planId wajib diisi");
   }
@@ -93,7 +102,7 @@ export const initiatePayment = async (userId, planId) => {
     userId,
     subscriptionId: pendingSub._id,
     invoiceId: paymentData.invoice_id,
-    amount: plan.amount,
+    amount: planAmount,
     finalAmount: paymentData.final_amount,
     paymentUrl: paymentData.payment_url,
     qrisImageUrl:
@@ -102,7 +111,7 @@ export const initiatePayment = async (userId, planId) => {
   });
   await transaction.save();
 
-  await logActivity(userId, `Menunggu pembayaran paket: ${plan.name}`);
+  await logActivity(userId, `Menunggu pembayaran paket: ${planName}`);
 
   return {
     transaction,

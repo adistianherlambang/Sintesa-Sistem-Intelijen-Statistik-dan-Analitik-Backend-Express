@@ -36,7 +36,7 @@ const router = express.Router();
 // Helper to catch async errors
 const asyncRoute = (fn) => (req, res, next) => {
   Promise.resolve(fn(req, res, next)).catch((err) => {
-    res.status(400).json({ message: err.message || "Bad request" });
+    res.status(err.statusCode || 400).json({ message: err.message || "Bad request" });
   });
 };
 

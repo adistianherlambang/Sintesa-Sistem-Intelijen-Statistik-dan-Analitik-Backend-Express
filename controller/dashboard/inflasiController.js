@@ -351,16 +351,16 @@ export const getInflasiYoyByKota = async (kota) => {
 
   const regionVal = region.val.toString();
 
-  const result = buildFilteredKeyValue(doc.datacontent, regionVal, 2);
+  const result = buildFilteredKeyValue(doc.datacontent, regionVal, 2249);
   const resultPrevYear = buildFilteredKeyValue(
     doc.prevYear || {},
     regionVal,
-    2,
+    2249,
   );
   const resultPrev2Year = buildFilteredKeyValue(
     doc.prev2Year || {},
     regionVal,
-    2,
+    2249,
   );
 
   const sortedPrevYear = [...resultPrevYear].sort(
@@ -443,16 +443,16 @@ export const getInflasiYtdByKota = async (kota) => {
 
   const regionVal = region.val.toString();
 
-  const result = buildFilteredKeyValue(doc.datacontent, regionVal, 2);
+  const result = buildFilteredKeyValue(doc.datacontent, regionVal, 2388);
   const resultPrevYear = buildFilteredKeyValue(
     doc.prevYear || {},
     regionVal,
-    2,
+    2388,
   );
   const resultPrev2Year = buildFilteredKeyValue(
     doc.prev2Year || {},
     regionVal,
-    2,
+    2388,
   );
 
   const sortedPrevYear = [...resultPrevYear].sort(

@@ -49,12 +49,15 @@ export const buildFilteredKeyValue = (
 ) => {
   const result = [];
 
-  for (const key in documentSection) {
-    const startsWithRegion = key.startsWith(regionVal);
-    const hasPrefix =
-      key.slice(regionVal.length, regionVal.length + 1) === String(prefix);
+  const prefixStr = String(prefix);
 
-    if (!startsWithRegion || !hasPrefix) continue;
+  for (const key in documentSection) {
+    if (!key.startsWith(regionVal + prefixStr)) continue;
+
+    // Pastikan karakter setelah regionVal + varCode adalah turvar ("0") diikuti tahun (3 digit) & bulan,
+    // sehingga regionVal "1" + varCode "2249" tidak bocor ke regionVal "12" ("122249...").
+    const tail = key.slice(regionVal.length + prefixStr.length);
+    if (prefixStr.length > 1 && !/^0\d{4,5}$/.test(tail)) continue;
 
     if (yearFilter !== null || monthFilter !== null) {
       const keyYear = key.slice(regionVal.length + 8, regionVal.length + 11);

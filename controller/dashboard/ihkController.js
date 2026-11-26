@@ -35,16 +35,16 @@ export const getIhkByKota = async (kota) => {
   }
 
   const regionVal = region.val.toString();
-  const result = buildFilteredKeyValue(doc.datacontent, regionVal, 2);
+  const result = buildFilteredKeyValue(doc.datacontent, regionVal, 2245);
   const resultPrevYear = buildFilteredKeyValue(
     doc.prevYear || {},
     regionVal,
-    2,
+    2245,
   );
   const resultPrev2Year = buildFilteredKeyValue(
     doc.prev2Year || {},
     regionVal,
-    2,
+    2245,
   );
 
   const sortedPrevYear = [...resultPrevYear].sort(
@@ -87,16 +87,16 @@ export const getIhkInfografisByKota = async (kota) => {
   }
 
   const regionVal = region.val.toString();
-  const result = buildFilteredKeyValue(doc.datacontent, regionVal, 2);
+  const result = buildFilteredKeyValue(doc.datacontent, regionVal, 2245);
   const resultPrevYear = buildFilteredKeyValue(
     doc.prevYear || {},
     regionVal,
-    2,
+    2245,
   );
   const resultPrev2Year = buildFilteredKeyValue(
     doc.prev2Year || {},
     regionVal,
-    2,
+    2245,
   );
 
   const sortedPrevYear = [...resultPrevYear].sort(
